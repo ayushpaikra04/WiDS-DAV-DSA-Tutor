@@ -28,23 +28,41 @@ def get_client():
 
 
 def chat(messages: list[dict], model: str | None = None, temperature: float = 0.0,
-         max_tokens: int = 800, retries: int = 3) -> str:
-    """Send a list of chat messages and return the assistant's reply as a string.
-
-    messages: e.g. [{"role": "system", "content": "..."}, {"role": "user", "content": "..."}]
-    """
+         max_tokens: int = 2048, retries: int = 3) -> str:
+    """Send a list of chat messages and return the assistant's reply as a string."""
     model = model or config.LLM_MODEL
     if not model:
         raise RuntimeError("LLM_MODEL is not set in your .env")
 
     client = get_client()
-    response = client.chat.completions.create(
-        model=model,
-        messages=messages,
-        temperature=temperature,
-        max_tokens=max_tokens,
-    )
-    return response.choices[0].message.content or ""
+
+    for attempt in range(retries):
+        try:
+            start = time.perf_counter()
+            response = client.chat.completions.create(
+                model=model,
+                messages=messages,
+                temperature=temperature,
+                max_tokens=max_tokens,
+                reasoning_effort="minimal",
+            )
+            elapsed = time.perf_counter() - start
+
+            usage = getattr(response, "usage", None)
+            LOG.append({
+                "model": model,
+                "latency": elapsed,
+                "prompt_tokens": getattr(usage, "prompt_tokens", 0) or 0,
+                "completion_tokens": getattr(usage, "completion_tokens", 0) or 0,
+            })
+            return response.choices[0].message.content or ""
+        except Exception:
+            if attempt == retries - 1:
+                raise
+            time.sleep(5 * (2 ** attempt))
+
+    return ""
+
 
 
 def ask(question: str, system: str = "You are a helpful tutor for data structures and algorithms.") -> str:
