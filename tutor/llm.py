@@ -29,7 +29,7 @@ def get_client():
 
 
 def chat(messages: list[dict], model: str | None = None, temperature: float = 0.0,
-         max_tokens: int = 2048, retries: int = 3) -> str:
+         max_tokens: int = 4096, retries: int = 3) -> str:
     """Send a list of chat messages and return the assistant's reply as a string."""
     model = model or config.LLM_MODEL
     if not model:
@@ -45,7 +45,6 @@ def chat(messages: list[dict], model: str | None = None, temperature: float = 0.
                 messages=messages,
                 temperature=temperature,
                 max_tokens=max_tokens,
-                reasoning_effort="minimal",
             )
             elapsed = time.perf_counter() - start
 
@@ -63,6 +62,7 @@ def chat(messages: list[dict], model: str | None = None, temperature: float = 0.
             time.sleep(5 * (2 ** attempt))
 
     return ""
+
              
 def summary() -> None:
     """Print total calls, average latency, and total tokens logged."""
