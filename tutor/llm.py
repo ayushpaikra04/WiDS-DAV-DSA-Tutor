@@ -10,6 +10,7 @@ import time
 from tutor import config
 
 _client = None
+LOG: list[dict] = []
 
 
 def get_client():
@@ -62,6 +63,16 @@ def chat(messages: list[dict], model: str | None = None, temperature: float = 0.
             time.sleep(5 * (2 ** attempt))
 
     return ""
+             
+def summary() -> None:
+    """Print total calls, average latency, and total tokens logged."""
+    if not LOG:
+        print("No LLM calls logged.")
+        return
+    total_calls = len(LOG)
+    avg_latency = sum(entry["latency"] for entry in LOG) / total_calls
+    total_tokens = sum(entry["prompt_tokens"] + entry["completion_tokens"] for entry in LOG)
+    print(f"Calls: {total_calls} | Avg latency: {avg_latency:.2f}s | Total tokens: {total_tokens}")
 
 
 
