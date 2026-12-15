@@ -68,63 +68,81 @@ def chunk_fixed_size(text: str, size: int = 1000, overlap: int = 100) -> list[st
 
     chunk_fixed_size("abcdefghij", size=4, overlap=1) -> ["abcd", "defg", "ghij"]
     """
-    # TODO (Task 1, Level 1)
-    # Hint: step = size - overlap. Loop `start` over range(0, len(text), step) and take
-    #       text[start:start + size]. Stop once a piece reaches the end of the text.
-    raise NotImplementedError("Task 1 Level 1: chunk_fixed_size")
+    if not text:
+        return []
+    step = size - overlap
+    if step <= 0:
+        raise ValueError("size must be greater than overlap")
+
+    chunks: list[str] = []
+    for start in range(0, len(text), step):
+        chunks.append(text[start : start + size])
+        if start + size >= len(text):
+            break
+    return chunks
+
 
 
 # ----------------------------------------------------------------------------
 # Level 2
 # ----------------------------------------------------------------------------
 def split_into_sections(markdown: str) -> list[tuple[str, str]]:
-    """Split an article (front matter already removed) into (section_path, body) pairs.
+    """Split an article (front matter already removed) into (section_path, body) pairs."""
+    sections: list[tuple[str, list[str]]] = [("Introduction", [])]
+    current_h2 = ""
+    in_code = False
 
-    Rules:
-    - A new section starts at a line beginning with '## ' or '### ' (NOT '# ', the title).
-    - Lines inside code blocks (between ``` lines) are never headings, even if they start with '#'
-      (C++ code has '#include'!).
-    - section_path for '##' is the heading text, e.g. "Algorithm".
-      For '###' it is "<parent ## heading> > <### heading>", e.g. "Algorithm > Implementation".
-    - The text before the first '##' (the intro) gets section_path "Introduction".
-    - The '# Title' line itself is not part of any body.
-    - Sections whose own heading is noise (see is_noise_heading), and every '###' under a noise '##',
-      are dropped.
-    - Bodies are stripped of leading/trailing whitespace; sections with an empty body are dropped.
-    """
-    # TODO (Task 1, Level 2)
-    # Suggested plan:
-    #   sections = [("Introduction", [])]   # list of (path, list_of_lines)
-    #   current_h2 = ""; in_code = False; skipping = False
-    #   for line in markdown.splitlines():
-    #       - if the line starts with ``` (after .strip()), flip in_code
-    #       - outside code, skip the '# ' title line
-    #       - outside code, a line starting with '## ' or '### ' starts a new section:
-    #             work out its path, decide if it is noise, append (path, []) to sections
-    #             (append a marker like ("__noise__", []) for noise so its lines go nowhere useful)
-    #       - otherwise append the line to the LAST section's list of lines
-    #   finally join each section's lines with "\n", strip, and keep non-noise, non-empty ones.
-    raise NotImplementedError("Task 1 Level 2: split_into_sections")
+    for line in markdown.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("```"):
+            in_code = not in_code
+            sections[-1][1].append(line)
+            continue
+
+        if not in_code:
+            if line.startswith("# "):
+                continue
+            if line.startswith("## "):
+                current_h2 = line[3:].strip()
+                path = "__noise__" if is_noise_heading(current_h2) else current_h2
+                sections.append((path, []))
+                continue
+            if line.startswith("### "):
+                h3 = line[4:].strip()
+                if (current_h2 and is_noise_heading(current_h2)) or is_noise_heading(h3):
+                    path = "__noise__"
+                else:
+                    path = f"{current_h2} > {h3}" if current_h2 else h3
+                sections.append((path, []))
+                continue
+
+        sections[-1][1].append(line)
+
+    result: list[tuple[str, str]] = []
+    for path, lines in sections:
+        if path == "__noise__":
+            continue
+        body = "\n".join(lines).strip()
+        if body:
+            result.append((path, body))
+    return result
+
 
 
 # ----------------------------------------------------------------------------
 # Level 3
 # ----------------------------------------------------------------------------
 def merge_small_sections(sections: list[tuple[str, str]], min_chars: int = 300) -> list[tuple[str, str]]:
-    """Fix sections that are too small to be useful on their own.
+    """Fix sections that are too small to be useful on their own."""
+    merged: list[list[str]] = []
+    for path, body in sections:
+        if merged and (len(body) < min_chars or len(merged[-1][1]) < min_chars):
+            merged[-1][0] = f"{merged[-1][0]} + {path}"
+            merged[-1][1] = f"{merged[-1][1]}\n\n{body}"
+        else:
+            merged.append([path, body])
+    return [(path, body) for path, body in merged]
 
-    Walk through the sections in order, building a new list:
-    - if a section's body is shorter than `min_chars`, glue it onto the previous one;
-    - if the previous one is still shorter than `min_chars`, glue this one onto it
-      (this handles a tiny first section, like a 1-line introduction).
-    When gluing: paths are joined with ' + ' (e.g. "Introduction + Algorithm"),
-    bodies are joined with a blank line ("\\n\\n").
-    """
-    # TODO (Task 1, Level 3)
-    # Build a new list `merged` of [path, body] pairs (lists, so you can edit them).
-    # For each (path, body): glue it onto merged[-1] if body is small OR merged[-1] is small,
-    # otherwise start a new entry. Return a list of tuples.
-    raise NotImplementedError("Task 1 Level 3: merge_small_sections")
 
 
 def _blocks(body: str) -> list[str]:
@@ -145,13 +163,29 @@ def _blocks(body: str) -> list[str]:
 
 def split_large_section(body: str, max_chars: int = 2500) -> list[str]:
     """Split a long body into parts of at most ~max_chars, cutting only between paragraphs
-    (blank lines) and never inside a code block. A single paragraph/code block longer than
-    max_chars stays whole. Parts are joined from paragraphs with a blank line between them."""
-    # TODO (Task 1, Level 3)
-    # Use the helper _blocks(body): it gives you paragraphs, with code blocks kept whole.
-    # Add blocks to a `current` part until adding the next one would go over max_chars,
-    # then start a new part.
-    raise NotImplementedError("Task 1 Level 3: split_large_section")
+    (blank lines) and never inside a code block."""
+    blocks = _blocks(body)
+    if not blocks:
+        return []
+
+    parts: list[str] = []
+    current: list[str] = []
+    current_len = 0
+
+    for block in blocks:
+        added_len = len(block) if not current else current_len + 2 + len(block)
+        if current and added_len > max_chars:
+            parts.append("\n\n".join(current))
+            current = [block]
+            current_len = len(block)
+        else:
+            current.append(block)
+            current_len = added_len
+
+    if current:
+        parts.append("\n\n".join(current))
+    return parts
+
 
 
 # ----------------------------------------------------------------------------

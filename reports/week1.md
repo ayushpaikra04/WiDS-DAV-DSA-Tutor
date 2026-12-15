@@ -27,11 +27,14 @@ Temperature (0.0 vs 1.0): Even at temperature 0.0, outputs showed slight phrasin
 ## Task 1: Corpus and chunking
 | | fixed-size | heading-based |
 |---|---|---|
-| chunks | | |
-| min / median / max size | | |
+| chunks | 1858 | 1124 |
+| min / median / max size | 108 / 1000 / 1000 | 62 / 1193 / 7061 |
 
 - A badly cut fixed-size chunk and why it would hurt search:
-- One design decision you made, and why:
+  - **Dijkstra Algorithm (`chunk 0`):** Mixes the article introduction with the start of `## Algorithm`, then cuts off mid-sentence at *"Let's create an array $d[]$ where for each vertex $v"*. Mixing two sections dilutes retrieval relevance, and truncating mid-definition strips out the algorithm's core mechanics.
+  - **Sparse Table:** Begins mid-word (*"'s the minimum of the range minimum..."*), splits a Markdown reference URL across chunk boundaries, and ends mid-sentence at *"This time we define "*. Broken tokens hurt keyword matching, and missing context prevents the LLM from knowing what variable is being defined.
+- One design decision you made, and why: Used `min_chars=300` and `max_chars=2500` alongside paragraph-boundary splitting (`_blocks()`) so single-line introductions are merged with their neighboring section instead of existing as context-free fragments, while long C++ code blocks remain intact as atomic units rather than getting sliced mid-function.
+
 
 ## Task 2: BM25
 - Worked example result (your scores for "negative weights"):
