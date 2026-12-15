@@ -1,4 +1,4 @@
-# Week 1 Report: <Ayush Painkea> (<ayushpaikra04>)
+# Week 1 Report: Ayush Painkra (ayushpaikra04)
 
 > Copy this file to `reports/week1.md` and fill it in. Short and honest beats long and polished.
 > Tables and numbers are great; "I'm not sure why" is a perfectly good answer if you explain what you tried.
