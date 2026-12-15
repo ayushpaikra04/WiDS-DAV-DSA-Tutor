@@ -36,10 +36,25 @@ Temperature (0.0 vs 1.0): Even at temperature 0.0, outputs showed slight phrasin
 - One design decision you made, and why: Used `min_chars=300` and `max_chars=2500` alongside paragraph-boundary splitting (`_blocks()`) so single-line introductions are merged with their neighboring section instead of existing as context-free fragments, while long C++ code blocks remain intact as atomic units rather than getting sliced mid-function.
 
 
-## Task 2: BM25
-- Worked example result (your scores for "negative weights"):
-- Queries where BM25 worked / failed, and why:
-- *(Level 3)* speed before/after, library comparison, best k1/b:
+## Task 2: Keyword Search with BM25
+- **Worked example (`score(["negative", "weights"])` on the 3-doc corpus):**
+  - `idf("negative")` = $\ln(1 + (3 - 1 + 0.5)/(1 + 0.5)) = \ln(2.6667) \approx 0.9808$
+  - `idf("weights")` = $\ln(1 + (3 - 2 + 0.5)/(2 + 0.5)) = \ln(1.6) \approx 0.4700$
+  - Final document scores: `[0.963, 1.039, 0.0]` (Document 1 wins because it matches both `"negative"` and `"weights"`, while Document 0 only matches `"weights"` and Document 2 matches neither)[span_5](start_span)[span_5](end_span).
+
+- **2 queries where BM25 did well:**
+  1. `"fenwick tree prefix sum"` — Returned `data_structures/fenwick.md` chunks for all top 5 positions (`score=16.963` down to `13.301`) because `"fenwick"` is a rare, high-IDF keyword unique to those sections[span_6](start_span)[span_6](end_span)[span_7](start_span)[span_7](end_span).
+  2. `"dijkstra shortest path"` — Ranked `graph/dijkstra.md#3` #1 (`score=16.117`) and `graph/dijkstra.md#2` #3 (`score=15.299`), alongside closely related shortest-path algorithms (`desopo_pape.md`, `bellman_ford.md`)[span_8](start_span)[span_8](end_span).
+
+- **2 queries where BM25 failed (and why):**
+  1. `"how do I order tasks so each comes after the ones it depends on"` — Completely missed `topological-sort.md` (returning `knapsack.md#10` and `suffix-array.md#10` instead) because the user described the problem conceptually without using the exact domain term `"topological"`[span_9](start_span)[span_9](end_span)[span_10](start_span)[span_10](end_span).
+  2. `"can I paint a graph with two colours"` — Ranked `graph/tree_painting.md` #1–#3 on the literal keyword `"paint"` while burying the true target (`graph/bipartite-check.md#0`) at #4 due to vocabulary mismatch (`"paint"` / `"two colours"` vs. `"bipartite"`)[span_11](start_span)[span_11](end_span)[span_12](start_span)[span_12](end_span).
+
+- *(Level 3)* **Speed, library comparison & hyperparameters:**
+  - **Speed-up:** Vectorizing `score()` with a precomputed NumPy inverted index (`{token: (doc_indices, tf_array)}`) reduced 500 searches on the 1,124-chunk corpus from **200.82 ms** (Python loop) to **73.39 ms** (~**2.74× faster**)[span_13](start_span)[span_13](end_span)[span_14](start_span)[span_14](end_span).
+  - **Comparison with `rank_bm25.BM25Okapi`:** Top-5 results matched identically on 4 of 5 test queries (`dijkstra shortest path`, `segment tree lazy propagation`, `dynamic programming knapsack`, `bipartite graph matching`) and differed slightly on `fenwick tree prefix sum`[span_15](start_span)[span_15](end_span). `BM25Okapi` computes $\ln((N - df + 0.5)/(df + 0.5))$ without the `1 +` offset—which produces negative IDF weights when a term appears in more than half the corpus ($df > N/2$)—whereas our $\ln(1 + \dots)$ formulation keeps all IDF scores strictly positive and better behaved[span_16](start_span)[span_16](end_span)[span_17](start_span)[span_17](end_span).
+  - **Tuning `k1` and `b`:** Will evaluate `k1` $\in \{0.9, 1.2, 1.5, 2.0\}$ and `b` $\in \{0.3, 0.5, 0.75, 1.0\}$ on Recall@5 once the Task 4 evaluation set is built[span_18](start_span)[span_18](end_span).
+
 
 ## Task 3: Embeddings
 | query | BM25 good? | embeddings good? |
