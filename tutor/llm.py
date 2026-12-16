@@ -28,9 +28,12 @@ def get_client():
     return _client
 
 
+_LAST_CALL = 0.0
+
 def chat(messages: list[dict], model: str | None = None, temperature: float = 0.0,
-         max_tokens: int = 4096, retries: int = 3) -> str:
+         max_tokens: int = 4096, retries: int = 5) -> str:
     """Send a list of chat messages and return the assistant's reply as a string."""
+    global _LAST_CALL
     model = model or config.LLM_MODEL
     if not model:
         raise RuntimeError("LLM_MODEL is not set in your .env")
@@ -38,7 +41,11 @@ def chat(messages: list[dict], model: str | None = None, temperature: float = 0.
     client = get_client()
 
     for attempt in range(retries):
+        wait = 4.5 - (time.perf_counter() - _LAST_CALL)
+        if wait > 0:
+            time.sleep(wait)
         try:
+            _LAST_CALL = time.perf_counter()
             start = time.perf_counter()
             response = client.chat.completions.create(
                 model=model,
@@ -56,10 +63,11 @@ def chat(messages: list[dict], model: str | None = None, temperature: float = 0.
                 "completion_tokens": getattr(usage, "completion_tokens", 0) or 0,
             })
             return response.choices[0].message.content or ""
-        except Exception:
+        except Exception as e:
             if attempt == retries - 1:
                 raise
-            time.sleep(5 * (2 ** attempt))
+            delay = 20 * (attempt + 1) if "429" in str(e) else 5 * (2 ** attempt)
+            time.sleep(delay)
 
     return ""
 

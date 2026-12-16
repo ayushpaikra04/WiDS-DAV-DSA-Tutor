@@ -180,12 +180,35 @@ Temperature (0.0 vs 1.0): Even at temperature 0.0, outputs showed slight phrasin
 - **Recommendation:** The tutor should use **Hybrid RRF (`BM25` with `b=1.0` + `all-MiniLM-L6-v2` Dense) over the heading-based corpus (`corpus.jsonl`)**, paired with a cross-encoder reranker and per-article deduplication in Week 3. Hybrid achieves the highest **Recall@1 (`0.53`)**, **MRR (`0.71`)**, and **Recall@10 (`0.88`)**, combining BM25's exact technical precision with MiniLM's conceptual paraphrase coverage.
 
 
-## Task 5: RAG with citations
-- Summary line from `compare_baseline.py`:
-- RAG clearly better (question + why):
-- Plain LLM better or equal (question + why):
-- RAG failed (question + why):
-- *(Level 3)* refusal rate on unanswerable questions, citation faithfulness (x/10), prompt experiments:
+## Task 5: RAG with Citations
+
+### 1. Baseline vs. RAG Summary (`ayushpaikra04.jsonl`, Hybrid Retriever, `k=5`)
+- **Summary line:** `10 questions. RAG answers with at least one citation: 8/10. Answers citing a source that doesn't exist: 0/10. Answers saying 'not in my notes': 2/10.`[span_3](start_span)[span_3](end_span)
+- **Citation faithfulness (10 checked sentences across the 8 cited answers):** **9 / 10** supported by their cited chunks (the lone weak citation was `ayushpaikra04-07`, where `[S2]` `string/string-hashing.md` was co-cited alongside `[S1]` `string/suffix-automaton.md` even though hashing does not count distinct substrings in $O(n)$)[span_4](start_span)[span_4](end_span).
+
+---
+
+### 2. Three Representative Verdicts
+1. **Where RAG clearly won — `ayushpaikra04-06` (Fenwick tree range updates & point queries):**
+   - *Result:* RAG cited `data_structures/fenwick.md` (`[S4][S3]`) and gave the exact `add(l, x)` and `add(r + 1, -x)` difference-array trick with prefix-sum point queries in 3 concise sentences[span_5](start_span)[span_5](end_span).
+   - *Why:* Top-5 retrieved the exact section from `fenwick.md`, letting the model synthesize a direct, verifiable answer grounded in the course notes[span_6](start_span)[span_6](end_span).
+2. **Where Plain LLM won or tied — `ayushpaikra04-10` ($O(1)$ substring equality test):**
+   - *Result:* Plain LLM gave polynomial rolling hashing in $O(1)$ per query (matching the reference answer), while RAG cited `string/suffix-array.md` (`[S1]`) and answered with equivalence-class sparse-table comparison in $O(1)$[span_7](start_span)[span_7](end_span).
+   - *Why:* Because `string/string-hashing.md` was missed in top-5 retrieval, RAG relied on the best available retrieved note (`suffix-array.md`), producing a valid but heavier $O(n \log n)$-preprocessing method instead of rolling hashes[span_8](start_span)[span_8](end_span).
+3. **Where RAG failed — `ayushpaikra04-04` (Segment tree lazy propagation):**
+   - *Result:* RAG replied `"I couldn't find this in my notes."` even though `data_structures/segment_tree.md` appeared in `[S2][S4][S5]`[span_9](start_span)[span_9](end_span).
+   - *Why:* `segment_tree.md` has many chunks; the top-5 retrieved chunks covered basic build/query sections rather than the specific lazy-propagation subsection, and the strict grounding rule prevented the LLM from answering without evidence[span_10](start_span)[span_10](end_span).
+
+---
+
+### 3. Level 3 Experiments (Refusal Rate & Prompt / Context Ablations)
+- **"Not in my notes" refusal rate (5 out-of-corpus questions):** **5 / 5 (100%)** (`"How do I center a div in CSS?"`, `"Explain the Raft consensus algorithm."`, `"How does B+ tree page splitting work in PostgreSQL?"`, `"What is the difference between TCP and UDP congestion control?"`, `"How does backpropagation compute gradients in a neural network?"` all returned exact `NOT_FOUND` with `0` hallucinated citations)[span_11](start_span)[span_11](end_span).
+- **Prompt ablation (removing the `NOT_FOUND` rule on `"Explain the Raft consensus algorithm."`):**
+  - *What changed:* Standardized refusal detection (`said_not_found`) dropped to `False`. Instead of returning `"I couldn't find this in my notes."`, the model wrote a conversational apology enumerating the irrelevant retrieved algorithms (`[S1]` push-relabel, `[S2]` Hungarian, `[S3]` Floyd's cycle-finding, `[S4]` half-GCD, `[S5]` Kosaraju)[span_12](start_span)[span_12](end_span). Keeping the exact `NOT_FOUND` rule is essential for programmatic abstention detection.
+- **Changing source count `k` (`k=2` vs. `k=10` on `ayushpaikra04-07`):**
+  - *`k=2`:* Cited `[S1][S2]` and stated only the $O(n)$ time/space complexity of a suffix automaton without giving the counting formula, because the deeper application chunk wasn't in the top 2[span_13](start_span)[span_13](end_span).
+  - *`k=10`:* Cited `[S1][S4]` and included the exact $\sum (\text{len}(v) - \text{len}(\text{link}(v)))$ formula from the deeper chunk (`[S4]`), showing that larger `k` recovers multi-chunk details when `k=2` is too narrow[span_14](start_span)[span_14](end_span).
+
 
 ## Reflection
 - The most surprising thing this week:
