@@ -57,13 +57,31 @@ Temperature (0.0 vs 1.0): Even at temperature 0.0, outputs showed slight phrasin
 
 
 
-## Task 3: Embeddings
-| query | BM25 good? | embeddings good? |
-|---|---|---|
-| | | |
+## Task 3: Meaning Search with Embeddings
+- **Cosine similarity sanity checks (`all-MiniLM-L6-v2`):**
+  - `"Dijkstra's algorithm"` vs. `"shortest route when roads have costs"` → `0.5142` (higher similarity despite zero shared content words)
+  - `"Dijkstra's algorithm"` vs. `"segment tree"` → `0.3421`
+  - `"can I paint a graph with two colours"` vs. `"bipartite graph check"` → `0.3232`
 
-- When does each win, in your own words?
-- *(Level 3)* cache, model comparison:
+- **BM25 vs. Embeddings (`all-MiniLM-L6-v2`) across 5 queries:**
+
+| Query | BM25 Top Result | Dense Top Result | Winner & Why |
+|---|---|---|---|
+| `"fenwick tree prefix sum"` | `fenwick.md#2` (Overview) | `fenwick.md#1` (Overview) | **Tie / Slight edge BM25** — both return `fenwick.md` in all top 5 slots; BM25 locks onto the rare exact keyword `"fenwick"`. |
+| `"how do I order tasks so each comes after the ones it depends on"` | `knapsack.md#10` (miss) | `schedule-with-completion-duration.md#0` (near-miss) | **Neither found `topological-sort.md`** — BM25 had no `"topological"` keyword to match, while dense matched `"order tasks"` to job scheduling rather than DAG dependencies. |
+| `"can I paint a graph with two colours"` | `tree_painting.md#0` (`bipartite-check.md#0` at #4) | `tree_painting.md#0` (`bipartite-check.md#3` at #4) | **Hybrid RRF won** — both single retrievers ranked `tree_painting.md#0` #1 due to `"paint"`, whereas RRF boosted `bipartite-check.md#0` and `#1` to #2 and #3. |
+| `"find lowest common ancestor in a tree"` | `lca_binary_lifting.md#0` | `lca.md#0` | **Dense (slight edge)** — both return all 5 LCA articles, and dense ranks the general `lca.md#0` overview #1 ahead of specialized variants. |
+| `"suffix automaton string matching"` | `suffix-automaton.md#3` | `suffix-automaton.md#17` (Check for occurrence) | **Dense (slight edge)** — both retrieve `suffix-automaton.md` for all top 5, and dense directly matches `"string matching"` to the `"Check for occurrence"` section. |
+
+- **When does each one win, and why?**
+  - **BM25 wins** when queries contain exact technical identifiers, rare algorithm names, or specific notation (e.g., `"fenwick"`, `"lca"`, `"dijkstra"`), because high IDF weights give immediate precision without semantic drift.
+  - **Embeddings win** when queries use paraphrases, natural-language task descriptions, or synonyms (e.g., matching `"string matching"` to `"Check for occurrence"`), because dense vectors represent conceptual meaning rather than exact token overlap.
+  - **Why RRF combines ranks rather than raw scores:** BM25 scores are unbounded positive numbers (e.g., `0` to `25+`), whereas cosine similarities lie in `[-1, 1]` (typically `0.3` to `0.85`). Adding raw scores would let BM25 dominate; `1 / (60 + rank)` puts both retrievers on a common scale.
+
+- *(Level 3)* **Caching, model comparison & hybrid:**
+  - **Cache speed-up:** Saving the normalized `(1124, 384)` matrix to `.npy` via `_cache_path()` cuts startup/build time from **~3.1 seconds** (18 batches on CPU) to **<1 ms** disk load, while automatically invalidating whenever the model name or chunk text changes.
+  - **MiniLM vs. `BAAI/bge-small-en-v1.5` and Hybrid Recall@5:** Evaluated quantitatively on the Task 4 benchmark set below.
+
 
 ## Task 4: Benchmark and evaluation
 **All questions:**
