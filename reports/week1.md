@@ -211,9 +211,10 @@ Temperature (0.0 vs 1.0): Even at temperature 0.0, outputs showed slight phrasin
 
 
 ## Reflection
-- The most surprising thing this week:
-- What still feels fuzzy:
-- 3 questions for my mentor:
-  1.
-  2.
-  3.
+
+- **The most surprising thing this week:** How often RAG still refused even when the *right article* was in the top 5 (e.g., `data_structures/segment_tree.md` for lazy propagation in `ayushpaikra04-04` and `graph/hld.md` in `ayushpaikra04-09`)[span_0](start_span)[span_0](end_span). Getting the right doc isn't enough—you need the exact right *chunk*, because a single long CP-Algorithms article gets split into many sections and the wrong chunks can crowd out the answer[span_1](start_span)[span_1](end_span). It was also surprising that the smaller `all-MiniLM-L6-v2` beat `BAAI/bge-small-en-v1.5` on Recall@1 (`0.47` vs. `0.35`) and MRR (`0.67` vs. `0.57`)[span_2](start_span)[span_2](end_span)[span_3](start_span)[span_3](end_span), and that pushing BM25 length normalization to `b=1.0` noticeably improved Recall@5 (`0.625` → `0.725` at `k1=1.5`)[span_4](start_span)[span_4](end_span).
+
+- **What still feels fuzzy:** How to reliably tell apart a *real* improvement from noise on a small 20-question set (for example, `hybrid` had slightly lower Recall@5 than `dense` at `0.68` vs. `0.71`, yet higher Recall@1 and MRR at `0.53`/`0.71` vs. `0.47`/`0.67`)[span_5](start_span)[span_5](end_span). I also want to get a better intuition for when a retriever should deduplicate by article versus keeping multiple chunks from the same article, since multi-chunk crowding helped on some questions and hurt multi-doc questions like `mentors-01`[span_6](start_span)[span_6](end_span).
+
+
+
