@@ -17,10 +17,11 @@ A few honest lines per question is enough.
 
 
 ## Task 2: The bug set
-1. What I tried first:
-2. What went wrong or confused me:
-3. What I did about it (docs, a friend, AI):
-4. One thing I understand now:
+1. What I tried first: I implemented check_logic and check_correct in benchmark/validate_code_sets.py, ran pytest tests/week2/test_task2_bug_set.py -v (12/12 passed), and then created 4 entries in benchmark/bug_set/ayushpaikra04.jsonl (3 logic bugs with different bug types including a C++ overflow bug, plus 1 correct entry).
+2. What went wrong or confused me: Making sure each logic bug passed the sample inputs while still failing on a small, valid failing_input that matched the problem's exact input rules.
+3. What I did about it (docs, a friend, AI): I checked each problem's problem.json and correct.py, tested the entries with scripts/add_entry.py, and verified the full file and mix rules with python benchmark/validate_code_sets.py bug_set/ayushpaikra04.jsonl (All good.).
+4. One thing I understand now: Building and verifying the test set before the tool exists keeps evaluation fair, and including correct solutions stops a tutor that always says "bug" from scoring 100%.
+
 
 ## Task 3: The stress tester
 1. What I tried first:
