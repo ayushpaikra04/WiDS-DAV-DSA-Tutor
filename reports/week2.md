@@ -24,10 +24,11 @@ A few honest lines per question is enough.
 
 
 ## Task 3: The stress tester
-1. What I tried first:
-2. What went wrong or confused me:
-3. What I did about it (docs, a friend, AI):
-4. One thing I understand now:
+1. What I tried first: I implemented stress_test and shrink in tutor/tools/stress.py, ran pytest tests/week2/test_task3_stress.py -v (all 12 passed in 7.25s), and tested scripts/stress.py on mentors-04 and ayushpaikra04-02.
+2. What went wrong or confused me: Both bugs were already caught at size 3 before shrinking even needed to do anything (shrunk 0 times), which made me wonder why shrinking didn't run—it's because growing n slowly from 1 to max_n already finds a tiny failing input first.
+3. What I did about it (docs, a friend, AI): Checked the outputs against what I expected: mentors-04 failed on coins [7, 3] with target 9 (43 tests, 1.3s), and ayushpaikra04-02 failed on [-4, 3] with k = -1 (40 tests, 1.2s), matching the same bug as my hand-crafted 3, -3 with k = 0 case from Task 2.
+4. One thing I understand now: Stress testing finds real counterexamples automatically without guessing them, and starting with small sizes produces inputs that are immediately easy for a student to trace—though "nothing found" is only evidence, not proof, and bugs like overflow still need big values.
+
 
 ## Task 4: The speed checker
 1. What I tried first:
