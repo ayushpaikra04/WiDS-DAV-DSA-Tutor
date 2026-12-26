@@ -31,10 +31,11 @@ A few honest lines per question is enough.
 
 
 ## Task 4: The speed checker
-1. What I tried first:
-2. What went wrong or confused me:
-3. What I did about it (docs, a friend, AI):
-4. One thing I understand now:
+1. What I tried first: I implemented measure, loglog_slope, and check_speed in tutor/tools/complexity.py, ran pytest tests/week2/test_task4_speed.py -v (all 12 passed in 5.28s), and tested scripts/speed.py on mentors-11 (with --claim "O(n)") and mentors-13.
+2. What went wrong or confused me: For mentors-13, the slope printed "none (runs too short)" because every finished run was under 0.1s (n = 64 took only 0.016s), yet the tool still knew it was exponential when n = 128 timed out past 4s.
+3. What I did about it (docs, a friend, AI): Looked closely at the output tables: mentors-11 quadrupled from 0.347s (n = 4096) to 1.366s (n = 8192) for a slope of 1.98 (O(n^2)), and timed out at n = 16384. For mentors-13, the jump from 0.016s at n = 64 to >4s at n = 128 is far bigger than any small power of n allows, which is how the tool identifies exponential growth without a slope.
+4. One thing I understand now: Timing a program at doubling sizes lets us see growth directly—skipping runs under 0.1s avoids start-up noise, and repeating runs while keeping the fastest filters out laptop background noise.
+
 
 ## Task 5: The tutor's brain
 1. What I tried first:
