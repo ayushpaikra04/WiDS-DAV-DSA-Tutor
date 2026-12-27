@@ -37,11 +37,12 @@ A few honest lines per question is enough.
 4. One thing I understand now: Timing a program at doubling sizes lets us see growth directly—skipping runs under 0.1s avoids start-up noise, and repeating runs while keeping the fastest filters out laptop background noise.
 
 
-## Task 5: The tutor's brain
-1. What I tried first:
-2. What went wrong or confused me:
-3. What I did about it (docs, a friend, AI):
-4. One thing I understand now:
+## Task 5: The tutor's brain (the agent)
+1. What I tried first: I implemented parse_action, run_agent, and compose_reply in tutor/agent.py, ran pytest tests/week2/test_task5_agent.py -v (all 17 passed in 0.06s), and ran scripts/agent.py on mentors-01 and mentors-14 with --show-steps --no-model because Ollama is not installed on my laptop.
+2. What went wrong or confused me: Checking how the tutor behaves without a model—both runs printed fallback: yes and model replies: 0, and mentors-01 used the fixed fallback order and template question.
+3. What I did about it (docs, a friend, AI): Traced both outputs step by step. On mentors-01, run_samples passed both samples, then stress_test found input 2 / 1 1 (expected 2, printed 1) after 42 tests and stopped in 2.0s. On mentors-14, it ran run_samples, stress_test, and speed_check (7.9s), found nothing wrong, and clearly stated that passing is evidence, not proof.
+4. One thing I understand now: Separating tool execution from the LLM guarantees that every fact in "What I found" comes from real tool evidence, and having a fallback plan plus a safe template question keeps the tutor useful and honest even without a local model.
+
 
 ## Task 6: Measuring the tutor
 1. What I tried first:
