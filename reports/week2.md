@@ -1,4 +1,4 @@
-# Week 2 Report: <your name> (<github username>)
+# Week 2 Report: Ayush Painkra (ayushpaikra04)
 
 Copy this file to `reports/week2.md` and fill it in as you finish each task.
 Write it yourself, in your own words. Do not paste AI-written text.
