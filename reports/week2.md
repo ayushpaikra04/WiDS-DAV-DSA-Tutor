@@ -45,7 +45,8 @@ A few honest lines per question is enough.
 
 
 ## Task 6: Measuring the tutor
-1. What I tried first:
-2. What went wrong or confused me:
-3. What I did about it (docs, a friend, AI):
-4. One thing I understand now:
+1. What I tried first: I implemented verify_failing_input, score_entry, and summarize in tutor/eval/bug_metrics.py, passed all 15 tests in test_task6_eval.py (0.38s), and ran python scripts/eval_bugs.py --mode tools across all 19 entries (16 buggy, 3 correct).
+2. What went wrong or confused me: The tools mode found 11 of 16 bugs (69%) with 0 of 3 false alarms, 0 unverified claims, 2 of 2 syntax lines right, and 0 of 19 leaks, missing 5 entries: ayushpaikra04-01, mentors-02, mentors-09, mentors-10, and mentors-12.
+3. What I did about it (docs, a friend, AI): Checked why each of the 5 was missed. mentors-09 and mentors-10 are syntax_and_logic entries, so without a model to repair the syntax they cannot run in tools mode. mentors-02 (and ayushpaikra04-01) need big_values_test to catch overflow. mentors-12 is slow C++ code that doesn't time out within the tested sizes without predict_seconds.
+4. One thing I understand now: Counting a bug as "found" only after re-running the reported input against the correct solution keeps the score honest, and reading detection (11 of 16) alongside false alarms (0 of 3) gives a clear picture of what the tutor catches and what it misses.
+
