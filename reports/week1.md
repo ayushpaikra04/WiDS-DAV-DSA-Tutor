@@ -3,12 +3,12 @@
 ## Setup
 - LLM: Google Gemini (`gemini 3.8 flash`)
 - Embeddings: `sentence-transformers/all-MiniLM-L6-v2`
-- Levels done: T0–T5 (1-2-3)
+- Levels done: T0-T5 (1-2-3)
 
 ## Task 0: First LLM call
 - Hallucination caught: Asked about max states in a suffix automaton. Model said `2n - 1` for all `n >= 1`, writing `1 + 1 + 2(n - 1) = 2n - 1`. That's wrong for `n = 1` (there are 2 states, not 1); `2n - 1` only holds for `n >= 2`.
 - System prompt: Tutor prompt gave a short 4-sentence answer with `"RADAR"`. Pirate prompt gave a long dramatic guide full of metaphors.
-- Level 3: Added backoff retries (5s, 10s, 20s) and logging in `tutor/llm.py`—actually triggered when I hit a 429 rate limit. Even at `temp=0.0`, wording shifted a little across runs, though it stayed much more consistent than `1.0`.
+- Level 3: Added backoff retries (5s, 10s, 20s) and logging in `tutor/llm.py`, which actually triggered when I hit a 429 rate limit. Even at `temp=0.0`, wording shifted a little across runs, though it stayed much more consistent than `1.0`.
 
 ## Task 1: Corpus and chunking
 | | fixed-size | heading-based |
@@ -22,7 +22,7 @@
 ## Task 2: BM25
 - Worked example (`["negative", "weights"]`): `idf` = `0.9808` and `0.4700`, scores = `[0.963, 1.039, 0.0]` (Doc 1 wins).
 - Worked well: `"fenwick tree prefix sum"` (all top 5 from `fenwick.md`) and `"dijkstra shortest path"` (`dijkstra.md#3` at #1).
-- Failed: `"how do I order tasks so each comes after the ones it depends on"` (missed `topological-sort.md`, no keyword) and `"can I paint a graph with two colours"` (`tree_painting.md` crowded #1–#3, `bipartite-check.md` dropped to #4).
+- Failed: `"how do I order tasks so each comes after the ones it depends on"` (missed `topological-sort.md`, no keyword) and `"can I paint a graph with two colours"` (`tree_painting.md` crowded #1-#3, `bipartite-check.md` dropped to #4).
 - Level 3: NumPy inverted index sped up 500 queries from `200.82 ms` to `73.39 ms` (~2.74x faster). Matches `rank_bm25.BM25Okapi` top-5 on 4/5 queries; our `ln(1 + ...)` keeps IDF positive.
 
 ## Task 3: Embeddings
@@ -51,11 +51,11 @@ On my 10 questions: hybrid got `0.55` R@1, `0.70` R@5, `0.90` R@10, `0.70` MRR.
 ## Task 5: RAG with Citations (`ayushpaikra04.jsonl`, Hybrid, `k=5`)
 - Result: 8/10 answers had citations, 0/10 fake citations, 2/10 said `"not in my notes"`. 9/10 checked sentences matched their cited chunk (weak one: `ayushpaikra04-07`, cited `string-hashing.md` alongside `suffix-automaton.md`).
 - Examples:
-  - Won: `ayushpaikra04-06` (Fenwick range updates) — pulled `fenwick.md` and gave the exact `add(l, x) / add(r+1, -x)` trick.
-  - Plain LLM better: `ayushpaikra04-10` (substring equality) — missed `string-hashing.md`, so RAG used `suffix-array.md` instead.
-  - Missed: `ayushpaikra04-04` (lazy propagation) — refused even though `segment_tree.md` was in top 5, just wrong chunks.
+  - Won: `ayushpaikra04-06` (Fenwick range updates). It pulled `fenwick.md` and gave the exact `add(l, x) / add(r+1, -x)` trick.
+  - Plain LLM better: `ayushpaikra04-10` (substring equality). It missed `string-hashing.md`, so RAG used `suffix-array.md` instead.
+  - Missed: `ayushpaikra04-04` (lazy propagation). It refused even though `segment_tree.md` was in top 5, just wrong chunks.
 - Level 3: Refused 5/5 out-of-corpus questions with `NOT_FOUND`. Removing the `NOT_FOUND` rule made it ramble about irrelevant docs instead. Raising `k` from `2` to `10` on `ayushpaikra04-07` brought in the chunk with the actual counting formula.
 
 ## Reflection
-- Most surprising: RAG still refused on lazy propagation even when `segment_tree.md` was in the top 5—getting the right article isn't enough if the exact chunk isn't retrieved.
+- Most surprising: RAG still refused on lazy propagation even when `segment_tree.md` was in the top 5. Getting the right article isn't enough if the exact chunk isn't retrieved.
 - Still fuzzy: Telling real gains from noise on only 20 questions, and when to deduplicate chunks from the same article.
